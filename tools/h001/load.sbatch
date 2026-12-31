@@ -32,3 +32,22 @@ for pair in ${PAIRS:-basalt:q38 vllm:q38 sglang:q38 vllm:q4 sglang:q4 basalt:q4}
     grep -q '"ok": true' $R/$e-$m-$load.json 2>/dev/null || break
   done
 done
+# The whole load test passing (every program, checkpoint and workload; 17 + 25 read, the red square seen) is the
+# smoke test that lets tuning start by itself. Anything less waits for a person to read the logs.
+[ -z "${PAIRS:-}" ] || exit 0
+python3 - $R <<'PY' || exit 0
+import json, sys
+bad = []
+for e in ("basalt", "vllm", "sglang"):
+    for m in ("q38", "q4"):
+        for load, want in (("short", "42"), ("vlm", "red"), ("long", "")):
+            try:
+                r = json.load(open(f"{sys.argv[1]}/{e}-{m}-{load}.json"))
+                if not (r["ok"] and r["outputs"][0].strip() and want in r["outputs"][0].lower()):
+                    bad.append(f"{e} {m} {load}: {str(r.get('error') or r['outputs'][0])[:100]}")
+            except Exception as x:
+                bad.append(f"{e} {m} {load}: {type(x).__name__}")
+print("smoke:", "passed" if not bad else bad)
+sys.exit(bool(bad))
+PY
+[ -e $W/STOP ] || resubmit -o $W/logs/tune-%j.log $W/code/tune.sbatch
