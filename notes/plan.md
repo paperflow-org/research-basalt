@@ -30,3 +30,15 @@ Basalt does not list the L40S study's models (Qwen3-8B, Whisper large-v3-turbo, 
 ## Projection
 
 The 96 GB card holds models the 48 GB L40S cannot. Any speed expected from the specifications stays a prediction in a hypothesis until a run measures it.
+
+## Resume here (2026-12-31)
+
+Done: study set up; H-001 and H-002 drafted; comparison scope confirmed ([scope.md](scope.md)); phase 1 engine support read from documents, nothing loaded or run. Where this file and scope.md differ, scope.md is newer.
+
+Next, requested by the study owner and not started: the innovation survey for H-001 and H-002.
+
+1. Run `paperflow next`, then follow the `survey-innovation` Skill.
+2. Search for existing speed comparisons of Basalt with vLLM or SGLang on Blackwell, and of engines on RTX PRO 6000 (batch text, speech recognition, image generation).
+3. Register the closest work with `paperflow new source`, then record what is new with `paperflow new innovation`. The study owner judges it.
+
+Later: split into questions and freeze the rules; load test on d4075 (needs the owner's approval).
