@@ -6,6 +6,6 @@ title: Basalt is faster than other engines on Blackwell
 statement: "For offline batch inference on a single NVIDIA RTX PRO 6000 Blackwell, with Qwen3.8-27B and Qwen4-35B-A3B from the same source NVFP4 checkpoints, speculative decoding off and output quality shown to be comparable, Basalt's throughput is more than 20% above that of the fastest of vLLM and SGLang that can run the checkpoint, each tuned with the same tuning budget."
 prediction: "Throughput is output tokens per second of wall-clock time over a fixed set of inputs that all wait at the start, model loading and warm-up not counted, for text generation (short prompt with long output, long prompt with short output) and image understanding; batch size is part of tuning. Supported if Basalt's lead is above 20% for both models, refuted if for neither, mixed otherwise. Fixed-concurrency runs (1, 8, 32, 64) and runs with speculative decoding on are reported and do not decide the claim. Speech recognition and image generation are outside it, because Basalt has neither. The 20% threshold is proposed and not frozen."
 lifecycle: draft
-basis: []
+basis: [{source: S-001, role: counterexample, locator: Results, claim: Basalt fell behind vLLM with four requests at once and read long prompts more slowly.}]
 expects: []
 changes: []

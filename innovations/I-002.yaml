@@ -1,0 +1,14 @@
+id: I-002
+schema_version: "1.0"
+drafted_by: kun-yu
+drafted_at: 2026-12-31
+title: Whether the L40S engine gap persists on an RTX PRO 6000
+statement: "Test whether the gap between inference programs that stayed above 20% after equal tuning on an L40S also does on an RTX PRO 6000 Blackwell."
+hypothesis: H-002
+type: advance
+status: active
+search:
+  - {"where": "web search", "query": "RTX PRO 6000 Blackwell vLLM vs SGLang vs TensorRT-LLM offline batch throughput benchmark NVFP4 Qwen 2026", "date": "2026-12-31", "by": "kun-yu", "result": "Serving comparisons of one or two engines: S-004. No offline batch comparison of the three."}
+  - {"where": "web search", "query": "Whisper large-v3 and FLUX.2 inference engine benchmark RTX PRO 6000 Blackwell vLLM SGLang TensorRT-LLM comparison 2026", "date": "2026-12-31", "by": "kun-yu", "result": "No cross-engine comparison for speech or images on this card."}
+  - {"where": "web search", "query": "offline batch Whisper transcription OR FLUX.2 image generation throughput RTX PRO 6000 compared engines after tuning 2026", "date": "2026-12-31", "by": "kun-yu", "result": "Single-program figures only; closest for images: S-006."}
+prior_work: [{source: S-005, done: Measured the gap between engines before and after equal tuning on one L40S in four workloads., difference: Same question on an RTX PRO 6000 Blackwell.}, {source: S-004, done: Tuned SGLang and vLLM serving of one text model on one RTX PRO 6000., difference: "Four workloads including speech and images, offline batch, one tuning budget for every program."}, {source: S-006, done: "Measured FLUX.2 klein 4B in ComfyUI on RTX PRO 6000, BF16 against NVFP4.", difference: Compares inference programs with each other at one precision.}]

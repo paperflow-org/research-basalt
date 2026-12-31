@@ -6,6 +6,6 @@ title: The L40S engine gap persists on Blackwell
 statement: "On a single NVIDIA RTX PRO 6000 Blackwell, with the workloads, models, precision and tuning budget of the L40S study (research-inference-engines), the throughput gap between the fastest and the slowest program stays above 20% after tuning in each workload that the programs can run on this card."
 prediction: "Gap = fastest throughput divided by slowest, minus 1, per workload, after tuning. Supported if it is above 20% in every workload, refuted if in none, mixed otherwise. The 20% threshold is carried over from the L40S study and not frozen here."
 lifecycle: draft
-basis: []
+basis: [{source: S-005, role: baseline, locator: README status, claim: "On an L40S, equal tuning did not bring the gap down to 20% in any workload."}]
 expects: []
 changes: []

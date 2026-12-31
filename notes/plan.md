@@ -33,12 +33,10 @@ The 96 GB card holds models the 48 GB L40S cannot. Any speed expected from the s
 
 ## Resume here (2026-12-31)
 
-Done: study set up; H-001 and H-002 drafted; comparison scope confirmed ([scope.md](scope.md)); phase 1 engine support read from documents, nothing loaded or run. Where this file and scope.md differ, scope.md is newer.
+Done: study set up; scope confirmed ([scope.md](scope.md)); innovation survey recorded (S-001 to S-006, I-001, I-002). Where this file and scope.md differ, scope.md is newer.
 
-Next, requested by the study owner and not started: the innovation survey for H-001 and H-002.
+Waiting for the study owner: whether I-001 and I-002 have been done (`assessment`).
 
-1. Run `paperflow next`, then follow the `survey-innovation` Skill.
-2. Search for existing speed comparisons of Basalt with vLLM or SGLang on Blackwell, and of engines on RTX PRO 6000 (batch text, speech recognition, image generation).
-3. Register the closest work with `paperflow new source`, then record what is new with `paperflow new innovation`. The study owner judges it.
+Then: split into questions and freeze the rules; load test on d4075 (needs the owner's approval).
 
-Later: split into questions and freeze the rules; load test on d4075 (needs the owner's approval).
+Not read: arXiv:2605.00519, arXiv:2611.20289, the Medium post on Qwen4 SGLang against vLLM (the page did not load).

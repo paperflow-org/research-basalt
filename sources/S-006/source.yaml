@@ -1,0 +1,9 @@
+id: S-006
+schema_version: "1.0"
+type: web
+status: active
+csl: {"type": "webpage", "title": "How ProsGrow Reached 59,881 FLUX.2 Image Variants per Hour", "author": [{"literal": "ProsGrow AI Engineering"}], "issued": {"date-parts": [[2026, 8, 17]]}}
+url: https://prosgrow.ai/blog/flux-2-klein-rtx-pro-6000-benchmark/
+accessed: 2026-12-31
+tags: []
+verified: {status: unverified, by: kun-yu, date: 2026-12-31, method: quote-check}

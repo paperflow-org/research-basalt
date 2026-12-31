@@ -1,0 +1,9 @@
+id: S-002
+schema_version: "1.0"
+type: web
+status: active
+csl: {"type": "webpage", "title": "Infernix: single-GPU inference engine, README benchmarks on one RTX 5090", "author": [{"literal": "Wallawalla47"}]}
+url: https://github.com/Wallawalla47/Infernix
+accessed: 2026-12-31
+tags: []
+verified: {status: unverified, by: kun-yu, date: 2026-12-31, method: quote-check}

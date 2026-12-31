@@ -1,0 +1,9 @@
+id: S-001
+schema_version: "1.0"
+type: web
+status: active
+csl: {"type": "webpage", "title": "Basalt: Qwen3.8-Flash-Next at 229 Tokens/s on Two GPUs", "author": [{"literal": "HelixML"}], "issued": {"date-parts": [[2026, 10, 15]]}}
+url: https://helix.ml/blog/basalt-qwen38-flash-next-rtx-pro-6000
+accessed: 2026-12-31
+tags: []
+verified: {status: unverified, by: kun-yu, date: 2026-12-31, method: quote-check}

@@ -1,0 +1,9 @@
+id: S-005
+schema_version: "1.0"
+type: web
+status: active
+csl: {"type": "webpage", "title": "Research inference engines: the L40S engine study", "author": [{"literal": "NEU DataSpark"}], "issued": {"date-parts": [[2026, 12, 27]]}}
+url: https://github.com/paperflow-org/research-inference-engines
+accessed: 2026-12-31
+tags: []
+verified: {status: unverified, by: kun-yu, date: 2026-12-31, method: quote-check}

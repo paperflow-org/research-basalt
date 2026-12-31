@@ -1,0 +1,9 @@
+id: S-004
+schema_version: "1.0"
+type: web
+status: active
+csl: {"type": "webpage", "title": "Turbocharging Qwen4 on RTX PRO 6000: NVFP4, DFlash2, and prefix-aware routing", "author": [{"literal": "HelixML"}], "issued": {"date-parts": [[2026, 12, 4]]}}
+url: https://helix.ml/blog/turbocharging-qwen4-on-rtx-pro-6000
+accessed: 2026-12-31
+tags: []
+verified: {status: unverified, by: kun-yu, date: 2026-12-31, method: quote-check}
