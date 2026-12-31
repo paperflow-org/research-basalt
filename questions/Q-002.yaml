@@ -1,0 +1,10 @@
+id: Q-002
+schema_version: "1.0"
+drafted_by: kun-yu
+drafted_at: 2026-12-31
+title: Qwen4-35B-A3B
+question: "Is Basalt more than 20% faster than vLLM and SGLang on Qwen4-35B-A3B in offline batch?"
+hypothesis: H-001
+approach: "Short-prompt, long-prompt and image cells, tuned, five rounds."
+status: active
+data_needs: ["D-001", "D-002"]

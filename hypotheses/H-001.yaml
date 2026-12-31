@@ -4,8 +4,28 @@ drafted_by: kun-yu
 drafted_at: 2026-12-31
 title: Basalt is faster than other engines on Blackwell
 statement: "For offline batch inference on a single NVIDIA RTX PRO 6000 Blackwell, with Qwen3.8-27B and Qwen4-35B-A3B from the same source NVFP4 checkpoints, speculative decoding off and output quality shown to be comparable, Basalt's throughput is more than 20% above that of the fastest of vLLM and SGLang that can run the checkpoint, each tuned with the same tuning budget."
-prediction: "Throughput is output tokens per second of wall-clock time over a fixed set of inputs that all wait at the start, model loading and warm-up not counted, for text generation (short prompt with long output, long prompt with short output) and image understanding; batch size is part of tuning. Supported if Basalt's lead is above 20% for both models, refuted if for neither, mixed otherwise. Fixed-concurrency runs (1, 8, 32, 64) and runs with speculative decoding on are reported and do not decide the claim. Speech recognition and image generation are outside it, because Basalt has neither. The 20% threshold is proposed and not frozen."
-lifecycle: draft
+prediction: "Throughput is output tokens per second on a fixed set of inputs processed as one batch job. Six cells: Qwen3.8-27B and Qwen4-35B-A3B, each with short prompts and long output, long prompts and short output, and image understanding. Supported if Basalt's lead is above 20% in all six, refuted if in none, mixed otherwise. Fixed-concurrency runs and runs with speculative decoding are reported and do not decide the claim. Speech recognition and image generation are outside it, because Basalt has neither."
+lifecycle: registered
+registered_at: 2026-12-31
 basis: [{source: S-001, role: counterexample, locator: Results, claim: Basalt fell behind vLLM with four requests at once and read long prompts more slowly.}]
-expects: []
-changes: []
+expects: [P-001, P-002]
+changes:
+  - {date: 2026-12-31, what: "Created", why: "Frozen before the data was collected"}
+decision_rule:
+  version: 1
+  frozen_at: 2026-12-31
+  frozen_sha256: a0463bb968019cb8c78a4af11d7f44fba477199b50f50111b42430afc1a02575
+  frozen_by: kun-yu
+  frozen_version: 1
+  questions: ["Q-001", "Q-002"]
+  tests:
+    - {"id": "T1", "question": "Q-001", "product": "P-001", "where": {"model": "Qwen3.8-27B", "workload": "short"}, "field": "outcome", "op": "!=", "value": "undecided"}
+    - {"id": "T2", "question": "Q-001", "product": "P-001", "where": {"model": "Qwen3.8-27B", "workload": "long"}, "field": "outcome", "op": "!=", "value": "undecided"}
+    - {"id": "T3", "question": "Q-001", "product": "P-001", "where": {"model": "Qwen3.8-27B", "workload": "vlm"}, "field": "outcome", "op": "!=", "value": "undecided"}
+    - {"id": "T4", "question": "Q-002", "product": "P-001", "where": {"model": "Qwen4-35B-A3B", "workload": "short"}, "field": "outcome", "op": "!=", "value": "undecided"}
+    - {"id": "T5", "question": "Q-002", "product": "P-001", "where": {"model": "Qwen4-35B-A3B", "workload": "long"}, "field": "outcome", "op": "!=", "value": "undecided"}
+    - {"id": "T6", "question": "Q-002", "product": "P-001", "where": {"model": "Qwen4-35B-A3B", "workload": "vlm"}, "field": "outcome", "op": "!=", "value": "undecided"}
+    - {"id": "T7", "question": "Q-001", "product": "P-002", "where": {"scope": "all"}, "field": "holding", "op": ">=", "value": 1}
+    - {"id": "T8", "question": "Q-001", "product": "P-002", "where": {"scope": "all"}, "field": "failing", "op": ">=", "value": 1}
+  support_if: {"all": ["T1", "T2", "T3", "T4", "T5", "T6", "T7"]}
+  refute_if: {"all": ["T1", "T2", "T3", "T4", "T5", "T6", "T8"]}

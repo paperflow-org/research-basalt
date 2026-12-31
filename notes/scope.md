@@ -41,6 +41,8 @@ Programs: Basalt, vLLM, SGLang; TensorRT-LLM and llama.cpp where the same quanti
 
 Several processes under MPS are not a main case: a one-run pilot in research-gpu-colocation had one batched process ahead of them.
 
+Phase 2 adds [Infernix](https://github.com/Wallawalla47/Infernix), another engine for Blackwell (S-002, its author's own numbers on an RTX 5090). It is reported and is not part of H-001.
+
 Lossy Basalt flags stay off. Output quality is checked next to every speed number.
 
 ## H-002: L40S study repeated on RTX PRO 6000

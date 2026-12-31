@@ -33,10 +33,6 @@ The 96 GB card holds models the 48 GB L40S cannot. Any speed expected from the s
 
 ## Resume here (2026-12-31)
 
-Done: study set up; scope confirmed ([scope.md](scope.md)); innovation survey recorded (S-001 to S-006, I-001, I-002). Where this file and scope.md differ, scope.md is newer.
+Done: scope confirmed ([scope.md](scope.md)); innovations judged not done by the study owner; questions Q-001 to Q-006; decision rules of H-001 and H-002 frozen (version 1, `rules/measurement.yaml`). Where this file and scope.md differ, scope.md is newer.
 
-Waiting for the study owner: whether I-001 and I-002 have been done (`assessment`).
-
-Then: split into questions and freeze the rules; load test on d4075 (needs the owner's approval).
-
-Not read: arXiv:2605.00519, arXiv:2611.20289, the Medium post on Qwen4 SGLang against vLLM (the page did not load).
+Next: load test on d4075 (needs the owner's approval), then the Basalt search space (`rules/`), pinned input revisions and program versions, all before the first trial. A change to a frozen rule needs a new version and a `changes` entry.

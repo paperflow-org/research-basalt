@@ -1,0 +1,40 @@
+name: measurement
+schema_version: "1.0"
+version: 1
+params:
+  rounds: 5
+  warmup_items: 16
+  tuning_trials: 20
+  trial_time_limit_minutes: 30
+  seed: 20261231
+  lead_threshold: 0.20
+  gap_threshold: 0.20
+  confidence_level: 0.95
+  t_quantile: 2.776  # two-sided 95%, 4 degrees of freedom
+  quality_margin: {short_accuracy: 0.01, long_accuracy: 0.05, vlm_accuracy: 0.05}
+  output_limit: {short: 1024, long: 512, vlm: 1024}
+  long_prompt_requests: 200
+  long_prompt_target_tokens: 16000
+  measured_inputs:
+    short: openai/gsm8k@740312add88f781978c0658806c59bc2815b9866, config main, split test, all 1319 questions
+    long: 200 GSM8K test questions drawn with seed, each after CNN/DailyMail 3.0.0 test articles joined up to long_prompt_target_tokens
+    vlm: MMMU/MMMU@876ce5cb130f7f7e290ce4d9984357737d4db5cf, split validation, every multiple-choice question with exactly one image
+  tuning_inputs:
+    short: GSM8K split train, 500 questions drawn with seed
+    long: 50 GSM8K train questions, each after CNN/DailyMail validation articles joined up to long_prompt_target_tokens
+    vlm: MMMU split dev, every multiple-choice question with exactly one image
+definitions:
+  weights: Every program loads the same source checkpoint, QUASAR-QAT/Qwen3.8-27B-QUASAR-NVFP4 or RadixArk/Qwen4-35B-A3B-NVFP4. Basalt's pack is the one built from that checkpoint (for Qwen4, converted with convert.py --checkpoint, not the published pack). What a program's loader rounds again is recorded.
+  settings: Qwen thinking off, greedy sampling, speculative decoding off, Basalt's lossy flags off. All inputs exist when the run starts; batch size (Basalt max-running) is part of tuning.
+  throughput: Returned output tokens, counted with the model's tokenizer, divided by wall-clock seconds from the first input handed to the program to the last output returned. Loading and warm-up do not count.
+  quality: Share of questions answered right. A configuration is comparable when its accuracy is within quality_margin of the best default configuration of the cell; others are left out and reported.
+  tuning: Each program gets tuning_trials trials in each cell. Trial 1 is its default with the settings it cannot run without; the others are drawn at random with seed from a search space written down before the first trial. The tuned configuration is the comparable one with the highest throughput on the tuning inputs.
+  round: One Slurm job on one RTX PRO 6000 Blackwell (the GPU name is checked) that runs every program of one cell at its tuned configuration, each in a fresh process, in an order shuffled with the round number as seed.
+  lead: In each cell the fastest other program is the one of vLLM and SGLang with the highest geometric mean throughput over the rounds. In each round r is Basalt's throughput over that program's. The lead is exp(mean(log r)) - 1, its interval exp(mean(log r) -/+ t_quantile * sd(log r) / sqrt(rounds)) - 1.
+  outcome: A cell holds when lead_low > lead_threshold, fails when lead_high <= lead_threshold, and is otherwise undecided. It is undecided when Basalt, or both other programs, cannot run it comparably.
+  l40s_repeat: H-002 uses the workloads, models, inputs, default and tuned settings and gap of research-inference-engines (rules measurement@5, batch-settings@5 and tuning-space@1; the last two are copied here), with seed, programs and rounds run on an RTX PRO 6000 Blackwell instead of an L40S. A workload holds when gap_tuned_low > gap_threshold, fails when gap_tuned_high <= gap_threshold, is excluded when fewer than two programs run it, and is otherwise undecided.
+  limits: Five rounds give coarse intervals. Two models, short questions and single pictures; nothing is said about long generation beyond the limits above. CNN/DailyMail and the image inputs get their exact revisions, and Basalt and the programs their versions, before the first trial.
+changes:
+  - version: 1
+    date: 2026-12-31
+    what: Created before any study data is collected; the study owner chose to carry over the L40S rule.

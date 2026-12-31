@@ -1,0 +1,10 @@
+id: Q-006
+schema_version: "1.0"
+drafted_by: kun-yu
+drafted_at: 2026-12-31
+title: Image understanding
+question: "Does the tuned throughput gap stay above 20% on image understanding on an RTX PRO 6000?"
+hypothesis: H-002
+approach: "The L40S study's model and programs for this workload, rerun on an RTX PRO 6000."
+status: active
+data_needs: ["D-003", "D-004"]
