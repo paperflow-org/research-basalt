@@ -5,7 +5,7 @@
 #SBATCH -c 8
 #SBATCH --mem=96G
 #SBATCH -t 00:59:00
-#SBATCH --exclude=d4078  # CUDA did not start there (job 13168957)
+#SBATCH --exclude=d4075,d4078  # cuInit returns 999 there (jobs 13168957, 13169897)
 set -uo pipefail
 source /scratch/$USER/research-basalt/h001/code/run.sh
 gpu_check
