@@ -70,6 +70,9 @@ UUID=$(nvidia-smi -i "${CUDA_VISIBLE_DEVICES%%,*}" --query-gpu=uuid --format=csv
 export CUDA_VISIBLE_DEVICES=$UUID
 GPU=$(nvidia-smi -i "$UUID" --query-gpu=name --format=csv,noheader)
 [[ "$GPU" == *"RTX PRO 6000 Blackwell"* ]] || { echo "wrong GPU: $GPU"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="$(hostname)"; exit 1; }
+# a card that nvidia-smi lists but CUDA cannot use must not count as a program failing
+cuda_ok() { timeout 300 "$WORK/venvs/diffusers/bin/python" -c 'import torch; assert (torch.ones(8, device="cuda") * 2).sum().item() == 16'; }
+cuda_ok || { echo "CUDA does not work on $(hostname)"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="$(hostname)"; exit 1; }
 used=$(nvidia-smi -i "$UUID" --query-gpu=memory.used --format=csv,noheader,nounits)
 export DRIVER=$(nvidia-smi -i "$UUID" --query-gpu=driver_version --format=csv,noheader)
 echo "node $(hostname) job $SLURM_JOB_ID $key gpu_used_MiB $used gpu \"$GPU\" driver $DRIVER open_files $(ulimit -n)"
@@ -121,6 +124,9 @@ for row in "${rows[@]}"; do
   if [ ! -s "$res" ]; then
     why="no result, exit $rc"; (( timedout )) && why="time limit of ${LIMIT}s"
     echo "{\"ok\": false, \"error\": \"$why\"}" > "$res"
+  fi
+  if grep -q '"ok": false' "$res" 2>/dev/null || [ ! -s "$res" ]; then
+    cuda_ok || { echo "== $id not counted: CUDA stopped working on $(hostname)"; rm -f "$res"; break; }
   fi
   peak=$(sort -n "$mem" | tail -1)
   EXTRA="{\"round\": $round, \"config\": \"$config\", \"order\": $order}" \
