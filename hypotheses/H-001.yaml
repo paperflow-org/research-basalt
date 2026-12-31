@@ -1,0 +1,11 @@
+id: H-001
+schema_version: "1.0"
+drafted_by: kun-yu
+drafted_at: 2026-12-31
+title: Basalt is faster than other engines on Blackwell
+statement: "For offline batch inference on a single NVIDIA RTX PRO 6000 Blackwell, with models that Basalt and at least two other programs can run from the same source weights and quantization, and with output quality shown to be comparable, Basalt's throughput is more than 20% above that of the fastest other program, each tuned with the same tuning budget."
+prediction: "Output tokens per second of wall-clock time over a fixed set of inputs that all wait at the start, model loading and warm-up not counted. Supported if Basalt's lead over the fastest other program is above 20% for every chosen model, refuted if for none, mixed otherwise. The 20% threshold is proposed and not frozen."
+lifecycle: draft
+basis: []
+expects: []
+changes: []

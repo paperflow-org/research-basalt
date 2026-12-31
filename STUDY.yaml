@@ -1,0 +1,5 @@
+name: basalt
+title: How fast is Basalt on NVIDIA Blackwell?
+schema_version: "1.1"
+language: en
+purpose: Measure Basalt's offline batch speed on an NVIDIA RTX PRO 6000 Blackwell and test whether the conclusions of the L40S engine study carry over to Blackwell.
