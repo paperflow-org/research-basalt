@@ -43,6 +43,11 @@ next_round() {
       done < <(awk -F'\t' -v l="$l" -v r="$r" '$1 == l && $2 == r' plan.tsv)
     done
   done
+  # a smoke run in which every configuration gave a result goes on to the rounds by itself; any failure waits
+  # for a person to read it first
+  if [ -n "$SMOKE" ] && (( $(ls "$T"/results/*__r1__*.score.json 2>/dev/null | wc -l) == $(awk -F'\t' '$2 == 1' plan.tsv | wc -l) )); then
+    echo "smoke run complete, starting the rounds"; SMOKE= submit_next text 1 0; return
+  fi
   echo "chain done"
 }
 # every input is handed over at once, and a server takes one connection for each
