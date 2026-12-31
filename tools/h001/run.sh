@@ -19,7 +19,7 @@ basalt_tree() {  # unpack release v0.12.0 and its server environment into $L/bas
   mkdir -p "$B" && sha256sum "$W/basalt/basalt-v0.12.0-linux-x64.tar.gz" \
     && tar -xzf "$W/basalt/basalt-v0.12.0-linux-x64.tar.gz" -C "$B" --strip-components=1 \
     && apptainer exec --cleanenv --home "$L" -B "$L" --pwd "$B" "$SIF/sglang.sif" sh -c \
-      "UV_PYTHON=/usr/local/bin/python3 UV_PYTHON_DOWNLOADS=never UV_CACHE_DIR=$L/uv uv sync --locked && bin/basalt --version" \
+      "UV_PYTHON=/usr/bin/python3 UV_PYTHON_DOWNLOADS=never UV_CACHE_DIR=$L/uv uv sync --locked && bin/basalt --version" \
     && touch "$B/.complete" || { echo "FATAL: the Basalt release could not be set up"; return 1; }
 }
 trial() {  # engine model workload inputs result
