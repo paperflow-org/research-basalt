@@ -19,6 +19,31 @@ CODE=${CODE:-unknown}
 WALL=3540 LIMIT=2400 SCORING=240
 unset http_proxy https_proxy ftp_proxy all_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY ALL_PROXY
 module load python/3.13.5
+# CHAIN is a list of workloads: one job after another takes the first round of them with runs left.
+submit_next() {  # workload round try [sbatch options] -> the job that goes on
+  [ -e "$WORK/STOP" ] && { echo "STOP file, no further job"; return 0; }
+  local l=$1 r=$2 t=$3; shift 3
+  for i in $(seq 20); do
+    sbatch "$@" -J "h002-${SMOKE:+smoke-}$l" -o "$WORK/logs/%x-%j.log" --export=ALL,LOAD="$l",ROUND="$r",TRY="$t" round.sbatch && return 0
+    sleep 30
+  done
+  return 1
+}
+next_round() {
+  local l r n rounds=5 row
+  [ -z "$SMOKE" ] || rounds=1
+  for r in $(seq $rounds); do
+    for l in ${CHAIN:-}; do
+      while IFS=$'\t' read -r _ _ engine config _; do
+        if [ ! -s "$T/results/${l}__r${r}__${engine}__${config}.json" ]; then
+          [ -e "$T/claims/${l}__r$r" ] && break
+          submit_next "$l" "$r" 0; return
+        fi
+      done < <(awk -F'\t' -v l="$l" -v r="$r" '$1 == l && $2 == r' plan.tsv)
+    done
+  done
+  echo "chain done"
+}
 # every input is handed over at once, and a server takes one connection for each
 ulimit -n "$(ulimit -Hn)"
 TRIAL_DIR=$(cd ../trial && pwd) CODE_DIR=$(cd .. && pwd)
@@ -27,16 +52,29 @@ INPUT=measured; T="$WORK/rounds"
 R="$T/results"; INPUT_SET="$WORK/inputs/$INPUT"
 key="${LOAD}__r$ROUND"
 mkdir -p "$R" "$T/versions" "$T/nodes" "$T/claims"
+# the few inputs of a smoke run are cut here, on a compute node
+if [ -n "$SMOKE" ]; then
+  mkdir -p "$INPUT_SET"
+  python3 - "$SOURCE/inputs/tuning" "$INPUT_SET" "$LOAD" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+src, out, w = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+(out / f"{w}.json").write_text(json.dumps(json.loads((src / f"{w}.json").read_text())[:8 if w == "image" else 16]))
+shutil.copyfile(src / f"{w}-warmup.json", out / f"{w}-warmup.json")
+if w == "asr":
+    shutil.copyfile(src / "asr.npz", out / "asr.npz")
+PY
+fi
 
 UUID=$(nvidia-smi -i "${CUDA_VISIBLE_DEVICES%%,*}" --query-gpu=uuid --format=csv,noheader)
 export CUDA_VISIBLE_DEVICES=$UUID
 GPU=$(nvidia-smi -i "$UUID" --query-gpu=name --format=csv,noheader)
-[[ "$GPU" == *"RTX PRO 6000 Blackwell"* ]] || { echo "wrong GPU: $GPU"; exit 1; }
+[[ "$GPU" == *"RTX PRO 6000 Blackwell"* ]] || { echo "wrong GPU: $GPU"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="$(hostname)"; exit 1; }
 used=$(nvidia-smi -i "$UUID" --query-gpu=memory.used --format=csv,noheader,nounits)
 export DRIVER=$(nvidia-smi -i "$UUID" --query-gpu=driver_version --format=csv,noheader)
 echo "node $(hostname) job $SLURM_JOB_ID $key gpu_used_MiB $used gpu \"$GPU\" driver $DRIVER open_files $(ulimit -n)"
-(( used < 1000 )) || { echo "the card is not free, leaving the round to another job"; exit 1; }
-(( ${DRIVER%%.*} >= 580 )) || { echo "the driver is too old for the programs, leaving the round to another job"; exit 1; }
+(( used < 1000 )) || { echo "the card is not free, leaving the round to another job"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="$(hostname)"; exit 1; }
+(( ${DRIVER%%.*} >= 580 )) || { echo "the driver is too old for the programs, leaving the round to another job"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="$(hostname)"; exit 1; }
 node=$(cat "$T/nodes/$key" 2>/dev/null)
 [ -z "$node" ] || [ "$node" = "$(hostname)" ] || { echo "$key runs on $node, not here"; exit 1; }
 if ! mkdir "$T/claims/$key" 2>/dev/null; then
@@ -98,7 +136,10 @@ for row in "${rows[@]}"; do
   [ -s "$R/${key}__${engine}__${config}.json" ] || open=$((open + 1))
 done
 echo "ran $ran, open $open, $(date -Is)"
-# what did not fit goes into another job on the same node
-if (( open > 0 && ran > 0 )); then
-  sbatch -w "$(hostname)" -J "$SLURM_JOB_NAME" -o "$WORK/logs/%x-%j.log" --export=ALL round.sbatch
+# what did not fit goes into another job on the same node; a finished round hands over to the next one of CHAIN
+if (( open > 0 )); then
+  (( ran > 0 )) && TRY=0 || TRY=$(( ${TRY:-0} + 1 ))
+  (( TRY < 3 )) && submit_next "$LOAD" "$ROUND" "$TRY" -w "$(hostname)" || echo "chain stops at $key"
+else
+  next_round
 fi
