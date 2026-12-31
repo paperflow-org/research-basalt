@@ -6,6 +6,7 @@ gpu_check() {
   export CUDA_VISIBLE_DEVICES=$(nvidia-smi -i "${CUDA_VISIBLE_DEVICES%%,*}" --query-gpu=uuid --format=csv,noheader)
   nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-gpu=name,driver_version,memory.used --format=csv,noheader | tee /dev/stderr \
     | grep -q 'RTX PRO 6000 Blackwell' || { echo "not an RTX PRO 6000 Blackwell"; exit 1; }
+  export DRIVER=$(nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-gpu=driver_version --format=csv,noheader)
 }
 trial() {  # engine model workload inputs result
   local sif=sglang; [ "$1" = vllm ] && sif=vllm

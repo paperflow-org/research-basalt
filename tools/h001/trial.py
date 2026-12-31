@@ -117,6 +117,13 @@ def main(engine, model, workload, inputs, result):
     t = time.time()
     run, applied = {"basalt": basalt, "vllm": vllm, "sglang": sglang}[engine](model, workload)
     load_s = time.time() - t
+    # recorded with every measurement: the program's version, the GPU and its driver
+    if engine == "basalt":
+        version = subprocess.run([str(BASALT), "--version"], capture_output=True, text=True).stdout.strip()
+    else:
+        version = __import__(engine).__version__
+    gpu, driver = subprocess.run(["nvidia-smi", "-i", os.environ["CUDA_VISIBLE_DEVICES"], "--query-gpu=name,driver_version",
+                                  "--format=csv,noheader"], capture_output=True, text=True, check=True).stdout.strip().split(", ")
     warmup = int(os.environ.get("WARMUP") or 0)
     if warmup:
         t = time.time()
@@ -130,7 +137,7 @@ def main(engine, model, workload, inputs, result):
         raise RuntimeError(f"{len(out)} outputs for {len(rows)} inputs")
     Path(result).write_text(json.dumps({
         "ok": True, "engine": engine, "model": model, "workload": workload, "settings": S, "applied": str(applied),
-        "load_s": round(load_s, 1), "run_s": round(run_s, 3), "n": len(rows), "warmup_items": warmup,
+        "version": version, "gpu": gpu, "driver": driver, "load_s": round(load_s, 1), "run_s": round(run_s, 3), "n": len(rows), "warmup_items": warmup,
         "outputs": [o for o, _ in out], "usage": [u for _, u in out]}))
     print("RESULT", engine, model, workload, len(out), "outputs in", round(run_s, 1), "s", flush=True)
 

@@ -45,4 +45,6 @@ echo "tuning $have/$total, this job $done_now"
 # go on only while trials finish, so a broken setup cannot resubmit forever
 if (( have < total && done_now > 0 )) && [ ! -e $W/STOP ]; then
   sbatch -o $W/logs/tune-%j.log $W/code/tune.sbatch
+elif (( have == total )) && [ ! -e $W/STOP ]; then
+  sbatch -o $W/logs/round-%j.log $W/code/round.sbatch  # tuning is complete: on to the timed rounds
 fi
