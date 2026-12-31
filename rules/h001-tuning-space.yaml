@@ -1,0 +1,43 @@
+name: h001-tuning-space
+schema_version: "1.0"
+version: 1
+params:
+  short_and_long:
+    basalt:
+      max_running: [default, 8, 16, 32, 64]
+      vram_reserve_mib: [default, 512, 4096]
+      ple_io: [default, ram]  # Qwen4 only
+    vllm:
+      max_num_seqs: [default, 64, 128, 512]
+      max_num_batched_tokens: [default, 4096, 16384]
+      gpu_memory_utilization: [default, 0.95]
+      attention_backend: [default, FLASHINFER]
+    sglang:
+      max_running_requests: [default, 64, 128, 512]
+      chunked_prefill_size: [default, 8192, 16384]
+      mem_fraction_static: [default, 0.9]
+      attention_backend: [default, triton]
+  vlm:
+    basalt:
+      max_running: [default, 8, 16, 32, 64]
+      vram_reserve_mib: [default, 512, 4096]
+      vision: [default, "0"]
+      ple_io: [default, ram]  # Qwen4 only
+    vllm:
+      max_num_seqs: [default, 16, 64, 128]
+      max_num_batched_tokens: [default, 4096, 16384]
+      gpu_memory_utilization: [default, 0.95]
+      attention_backend: [default, FLASHINFER]
+    sglang:
+      max_running_requests: [default, 16, 64, 128]
+      chunked_prefill_size: [default, 8192, 16384]
+      mem_fraction_static: [default, 0.9]
+      attention_backend: [default, triton]
+definitions:
+  reading: A trial draws one value for every setting of its program and workload, each independently and uniformly from the list, with the seed of measurement. The word default leaves the setting unset, so the program's default, plus the required settings of measurement, applies.
+  names: vllm and sglang settings are engine arguments; basalt settings are basalt serve options (underscores for hyphens). vision "0" keeps the image encoder resident on GPU 0 in place of the required dynamic mode.
+  speed_only: No setting changes weights, precision or what is computed. Basalt's KV quantization, its lossy flags and speculative decoding stay off.
+changes:
+  - version: 1
+    date: 2026-12-31
+    what: Created before any trial. The vllm and sglang lists are those of research-inference-engines tuning-space@1.

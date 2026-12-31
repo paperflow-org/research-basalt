@@ -1,0 +1,29 @@
+#!/bin/bash
+# GPU job: can each program load each checkpoint and answer one text and one image prompt? PAIRS limits it.
+#SBATCH -p sharing
+#SBATCH --gres=gpu:rtx6000:1
+#SBATCH -c 8
+#SBATCH --mem=96G
+#SBATCH -t 00:59:00
+set -uo pipefail
+source /scratch/$USER/research-basalt/h001/code/run.sh
+gpu_check
+R=$W/load; mkdir -p $R
+apptainer exec --cleanenv -B $W $SIF/sglang.sif python3 - <<PY
+import json
+from PIL import Image, ImageDraw
+im = Image.new("RGB", (448, 448), "white"); ImageDraw.Draw(im).rectangle((100, 100, 340, 340), fill="red"); im.save("$R/red.png")
+json.dump([{"prompt": "What is 17 + 25? Answer with the number.", "image": None}], open("$R/short.json", "w"))
+json.dump([{"prompt": "What colour is the square? One word.", "image": "$R/red.png"}], open("$R/vlm.json", "w"))
+PY
+for pair in ${PAIRS:-basalt:q38 vllm:q38 sglang:q38 vllm:q4 sglang:q4 basalt:q4}; do
+  e=${pair%:*} m=${pair#*:}
+  for load in short vlm; do
+    echo "=== $e $m $load $(date +%T)"
+    if [ "$e" = basalt ] && ! ls $W/models/$m-basalt/*.basalt >/dev/null 2>&1; then echo "no pack"; continue; fi
+    timeout -k 20 900 bash -c "$(declare -f trial); W=$W SIF=$SIF; trial $e $m $load $R/$load.json $R/$e-$m-$load.json" > $R/$e-$m-$load.log 2>&1
+    echo "rc=$? $(head -c 300 $R/$e-$m-$load.json 2>/dev/null)"
+    # a model that does not load for text is not tried for images
+    grep -q '"ok": true' $R/$e-$m-$load.json 2>/dev/null || break
+  done
+done

@@ -1,6 +1,6 @@
 name: measurement
 schema_version: "1.0"
-version: 1
+version: 2
 params:
   rounds: 5
   warmup_items: 16
@@ -15,6 +15,16 @@ params:
   output_limit: {short: 1024, long: 512, vlm: 1024}
   long_prompt_requests: 200
   long_prompt_target_tokens: 16000
+  context_limit: {short: 4096, long: 20480, vlm: 32768}  # prompt plus output, set in every program
+  cnn_dailymail_revision: 96df5e686bee6baa90b8bee7c28b81fa3fa6223d
+  checkpoint_revisions:
+    QUASAR-QAT/Qwen3.8-27B-QUASAR-NVFP4: d9354ceb3a72781fe3512805162b50d86e19e815
+    RadixArk/Qwen4-35B-A3B-NVFP4: b5e5f103d0413640b83981af5b9cb932fd0e6d53
+    jesdga/Qwen3.8-27B-Basalt: 531b0d26ccfb8d144b46d81a4f6ed295e75098b9  # pack built from the QUASAR checkpoint
+  programs:
+    basalt: release v0.12.0 (commit 09a63c28966a905ba28752d74fd99a7ce970c961), linux-x64 archive, run in the SGLang image
+    vllm: image vllm/vllm-openai:v0.36.0
+    sglang: image lmsysorg/sglang:v1.0.1
   measured_inputs:
     short: openai/gsm8k@740312add88f781978c0658806c59bc2815b9866, config main, split test, all 1319 questions
     long: 200 GSM8K test questions drawn with seed, each after CNN/DailyMail 3.0.0 test articles joined up to long_prompt_target_tokens
@@ -33,8 +43,14 @@ definitions:
   lead: In each cell the fastest other program is the one of vLLM and SGLang with the highest geometric mean throughput over the rounds. In each round r is Basalt's throughput over that program's. The lead is exp(mean(log r)) - 1, its interval exp(mean(log r) -/+ t_quantile * sd(log r) / sqrt(rounds)) - 1.
   outcome: A cell holds when lead_low > lead_threshold, fails when lead_high <= lead_threshold, and is otherwise undecided. It is undecided when Basalt, or both other programs, cannot run it comparably.
   l40s_repeat: H-002 uses the workloads, models, inputs, default and tuned settings and gap of research-inference-engines (rules measurement@5, batch-settings@5 and tuning-space@1; the last two are copied here), with seed, programs and rounds run on an RTX PRO 6000 Blackwell instead of an L40S. A workload holds when gap_tuned_low > gap_threshold, fails when gap_tuned_high <= gap_threshold, is excluded when fewer than two programs run it, and is otherwise undecided.
+  inputs: Built by tools/h001/prepare.py. A GSM8K prompt is the question followed by a request for step-by-step reasoning; a long prompt puts whole articles before it, counted with the Qwen3.8-27B tokenizer, never past long_prompt_target_tokens. An MMMU prompt is the image, the question, its lettered options and a request to end with the letter. Both checkpoints get the same inputs.
+  required_settings: Every program gets the context_limit. Basalt also gets --spec 0 (speculative decoding off) and, for images, --vision dynamic (without it the server reads no pictures).
+  search_space: rules/h001-tuning-space.yaml
   limits: Five rounds give coarse intervals. Two models, short questions and single pictures; nothing is said about long generation beyond the limits above. CNN/DailyMail and the image inputs get their exact revisions, and Basalt and the programs their versions, before the first trial.
 changes:
   - version: 1
     date: 2026-12-31
     what: Created before any study data is collected; the study owner chose to carry over the L40S rule.
+  - version: 2
+    date: 2026-12-31
+    what: Before the first trial, pinned the CNN/DailyMail and checkpoint revisions and the program versions, wrote down how prompts are built, the context limit and required settings, and pointed to the search space. No threshold, condition, model or program changed.
