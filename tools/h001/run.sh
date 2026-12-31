@@ -36,6 +36,10 @@ stage_model() {  # engine model: the checkpoint, or for Basalt its pack
   local m=$2; [ "$1" = basalt ] && m=$2-basalt
   stage "$W/models/$m" "$L/models/$m"
 }
+resubmit() {  # sbatch arguments. The user's submit limit is shared with other work: wait for a place
+  for i in {1..20}; do sbatch "$@" && return; sleep 30; done
+  echo "could not submit: $*"; return 1
+}
 trial() {  # engine model workload inputs result
   local sif=sglang; [ "$1" = vllm ] && sif=vllm
   mkdir -p "$L/home/$1"

@@ -53,4 +53,4 @@ for row in "${rows[@]:1}"; do
 done
 if (( cut )); then echo "$SLURM_JOB_ID" >> $R/cut; echo "round cut by the end of the job"
 else echo "$SLURM_JOB_ID" > $R/done; fi
-[ -e $W/STOP ] || sbatch -o $W/logs/round-%j.log $W/code/round.sbatch
+[ -e $W/STOP ] || resubmit -o $W/logs/round-%j.log $W/code/round.sbatch

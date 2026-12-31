@@ -10,6 +10,13 @@ Tuning trials of H-001, collected as `rules/measurement.yaml` (definition `tunin
 4. `score.py` adds output tokens, throughput and accuracy after each trial.
 5. `collect.py summary` (on the cluster) and `collect.py write` (here) make `raw/trials.jsonl` and `derived/trials.csv`.
 
+## Where the jobs run
+
+- Each job has one GPU, 8 CPUs and 96 GB of memory in partition `sharing`.
+- Both container images and the weights are copied to the node's local NVMe disk before anything is timed; scratch is too slow to load from. Every program reads from the same disk.
+- A job first checks the GPU name and that CUDA starts (`cuInit`). On nodes d4075 and d4078 `cuInit` returns 999, and on d4075 opening `/dev/nvidia-uvm` fails with `EIO` (jobs 13168957, 13169897, 13170633), so both nodes are excluded.
+- Basalt's Qwen4-35B-A3B pack was converted from `RadixArk/Qwen4-35B-A3B-NVFP4` by `convert.sbatch`, with the converter from the source at the release's commit.
+
 Model outputs stay in cluster scratch and are not part of the study; each row keeps their SHA-256.
 
 ## Choice of the tuned configuration
