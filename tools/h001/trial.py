@@ -11,8 +11,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 W = Path(os.environ.get("H001_WORK") or f"/scratch/{os.environ.get('USER')}/research-basalt/h001")
-CHECKPOINT = {"q38": W / "models/q38", "q4": W / "models/q4"}
-PACK = {"q38": W / "models/q38-basalt/Qwen3.8-27B-QUASAR-NVFP4.basalt", "q4": W / "models/q4-basalt/Qwen4-35B-A3B-NVFP4.basalt"}
+MODELS = Path(os.environ.get("H001_MODELS") or W / "models")  # the job's copy on the node's disk
+CHECKPOINT = {"q38": MODELS / "q38", "q4": MODELS / "q4"}
+PACK = {"q38": MODELS / "q38-basalt/Qwen3.8-27B-QUASAR-NVFP4.basalt", "q4": MODELS / "q4-basalt/Qwen4-35B-A3B-NVFP4.basalt"}
 BASALT = Path(os.environ.get("BASALT_DIR") or W / "basalt/v0.12.0") / "bin/basalt"
 OUTPUT_LIMIT = {"short": 1024, "long": 512, "vlm": 1024}
 LENGTH_LIMIT = {"short": 4096, "long": 20480, "vlm": 32768}  # prompt plus output, the same in every program

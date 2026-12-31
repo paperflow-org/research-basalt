@@ -15,12 +15,14 @@ gpu_check
 R=$W/tune; mkdir -p $R
 [ -e $W/STOP ] && { echo stopped; exit 0; }
 basalt_tree || exit 1
+stage_images || exit 1
 score() { apptainer exec --cleanenv --home $L -B $W --pwd $W/code $SIF/sglang.sif python3 score.py "$@"; }
 ran=0 done_now=0
 while IFS=$'\t' read -r model load engine n settings; do
   id=${model}__${load}__${engine}__$n res=$R/${model}__${load}__${engine}__$n.json
   [ -s "$res" ] && continue
   [ -e $W/STOP ] && break
+  stage_model $engine $model || break
   left=$(( WALL - SECONDS - SPARE )); (( left < 420 )) && break
   limit=$(( left < LIMIT ? left : LIMIT ))
   echo "== $id $settings $(date +%T) limit $limit"

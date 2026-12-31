@@ -9,6 +9,7 @@
 set -uo pipefail
 source /scratch/$USER/research-basalt/h001/code/run.sh
 gpu_check
+stage_images || exit 1
 R=$W/load; mkdir -p $R
 apptainer exec --cleanenv --home $L -B $W $SIF/sglang.sif python3 - <<PY
 import json
@@ -20,6 +21,7 @@ PY
 for pair in ${PAIRS:-basalt:q38 vllm:q38 sglang:q38 vllm:q4 sglang:q4 basalt:q4}; do
   e=${pair%:*} m=${pair#*:}
   [ "$e" = basalt ] && { basalt_tree || continue; }
+  stage_model $e $m || continue
   for load in short vlm; do
     echo "=== $e $m $load $(date +%T)"
     if [ "$e" = basalt ] && ! ls $W/models/$m-basalt/*.basalt >/dev/null 2>&1; then echo "no pack"; continue; fi

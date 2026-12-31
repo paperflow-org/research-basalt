@@ -16,6 +16,7 @@ gpu_check
 [ -e $W/STOP ] && { echo stopped; exit 0; }
 mkdir -p $W/rounds
 basalt_tree || exit 1
+stage_images || exit 1
 py() { apptainer exec --cleanenv --home $L -B $W --pwd $W/code $SIF/sglang.sif python3 "$@"; }
 py choose.py $W > /dev/null || exit 1
 next=$(py rounds.py $W) || exit 1
@@ -28,6 +29,7 @@ order=0 cut=0
 for row in "${rows[@]:1}"; do
   IFS=$'\t' read -r engine trial_number settings <<< "$row"
   order=$((order + 1)) res=$R/$engine.json
+  stage_model $engine $model || exit 1
   left=$(( WALL - SECONDS - SPARE ))
   (( left < 60 )) && { cut=1; break; }
   echo "== $model $load round $number $engine trial $trial_number $settings $(date +%T) left $left"
