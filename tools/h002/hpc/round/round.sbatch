@@ -8,6 +8,7 @@
 # Optional: CODE (commit of these scripts). Results: $WORK/rounds/results/<workload>__r<N>__<engine>__<config>.*
 #SBATCH -p sharing
 #SBATCH --gres=gpu:rtx6000:1
+#SBATCH --exclude=d4075,d4078  # CUDA does not start there (cuInit 999, 2026-12-31)
 #SBATCH -c 8
 #SBATCH --mem=64G
 #SBATCH -t 00:59:00
@@ -69,15 +70,15 @@ fi
 UUID=$(nvidia-smi -i "${CUDA_VISIBLE_DEVICES%%,*}" --query-gpu=uuid --format=csv,noheader)
 export CUDA_VISIBLE_DEVICES=$UUID
 GPU=$(nvidia-smi -i "$UUID" --query-gpu=name --format=csv,noheader)
-[[ "$GPU" == *"RTX PRO 6000 Blackwell"* ]] || { echo "wrong GPU: $GPU"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="$(hostname)"; exit 1; }
+[[ "$GPU" == *"RTX PRO 6000 Blackwell"* ]] || { echo "wrong GPU: $GPU"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="d4075,d4078,$(hostname)"; exit 1; }
 # a card that nvidia-smi lists but CUDA cannot use must not count as a program failing
 cuda_ok() { timeout 300 "$WORK/venvs/diffusers/bin/python" -c 'import torch; assert (torch.ones(8, device="cuda") * 2).sum().item() == 16'; }
-cuda_ok || { echo "CUDA does not work on $(hostname)"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="$(hostname)"; exit 1; }
+cuda_ok || { echo "CUDA does not work on $(hostname)"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="d4075,d4078,$(hostname)"; exit 1; }
 used=$(nvidia-smi -i "$UUID" --query-gpu=memory.used --format=csv,noheader,nounits)
 export DRIVER=$(nvidia-smi -i "$UUID" --query-gpu=driver_version --format=csv,noheader)
 echo "node $(hostname) job $SLURM_JOB_ID $key gpu_used_MiB $used gpu \"$GPU\" driver $DRIVER open_files $(ulimit -n)"
-(( used < 1000 )) || { echo "the card is not free, leaving the round to another job"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="$(hostname)"; exit 1; }
-(( ${DRIVER%%.*} >= 580 )) || { echo "the driver is too old for the programs, leaving the round to another job"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="$(hostname)"; exit 1; }
+(( used < 1000 )) || { echo "the card is not free, leaving the round to another job"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="d4075,d4078,$(hostname)"; exit 1; }
+(( ${DRIVER%%.*} >= 580 )) || { echo "the driver is too old for the programs, leaving the round to another job"; TRY=$(( ${TRY:-0} + 1 )); (( TRY < 5 )) && submit_next "$LOAD" "$ROUND" "$TRY" --exclude="d4075,d4078,$(hostname)"; exit 1; }
 node=$(cat "$T/nodes/$key" 2>/dev/null)
 [ -z "$node" ] || [ "$node" = "$(hostname)" ] || { echo "$key runs on $node, not here"; exit 1; }
 if ! mkdir "$T/claims/$key" 2>/dev/null; then
