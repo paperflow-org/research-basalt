@@ -6,7 +6,9 @@
 #SBATCH -t 01:00:00
 set -euo pipefail
 W=/scratch/$USER/research-basalt/h001
-mkdir -p $W/inputs $W/homes/prepare
-apptainer exec --cleanenv --home $W/homes/prepare -B $W --pwd $W/code --env HF_HOME=$W/hf \
-  /scratch/$USER/research-inference-engines/sif/sglang.sif python3 prepare.py $W/inputs $W/models/q38
+# downloads and outputs on the node's disk; only the finished files go to scratch
+L=/tmp/$USER-h001-$SLURM_JOB_ID; mkdir -p $L/inputs $W/inputs; trap 'rm -rf $L' EXIT
+apptainer exec --cleanenv --home $L -B $W -B $L --pwd $W/code --env HF_HOME=$L/hf \
+  /scratch/$USER/research-inference-engines/sif/sglang.sif python3 prepare.py $L/inputs $W/models/q38
+cp $L/inputs/*.json $W/inputs/
 cd $W/inputs && sha256sum *.json

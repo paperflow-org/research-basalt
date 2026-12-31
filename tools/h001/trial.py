@@ -13,7 +13,7 @@ from pathlib import Path
 W = Path(os.environ.get("H001_WORK") or f"/scratch/{os.environ.get('USER')}/research-basalt/h001")
 CHECKPOINT = {"q38": W / "models/q38", "q4": W / "models/q4"}
 PACK = {"q38": W / "models/q38-basalt/Qwen3.8-27B-QUASAR-NVFP4.basalt", "q4": W / "models/q4-basalt/Qwen4-35B-A3B-NVFP4.basalt"}
-BASALT = W / "basalt/v0.12.0/bin/basalt"
+BASALT = Path(os.environ.get("BASALT_DIR") or W / "basalt/v0.12.0") / "bin/basalt"
 OUTPUT_LIMIT = {"short": 1024, "long": 512, "vlm": 1024}
 LENGTH_LIMIT = {"short": 4096, "long": 20480, "vlm": 32768}  # prompt plus output, the same in every program
 S = {k: v for k, v in json.loads(os.environ.get("SETTINGS") or "{}").items() if v != "default"}
@@ -24,7 +24,9 @@ def pick(*names):
     return {n: S[n] for n in names if n in S}
 
 
-def data_url(path):
+def data_url(path):  # prepare.py writes images inline, as data URLs; a path is read
+    if path.startswith("data:"):
+        return path
     return "data:image/png;base64," + base64.b64encode(Path(path).read_bytes()).decode()
 
 

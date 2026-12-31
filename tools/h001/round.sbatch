@@ -8,13 +8,15 @@
 #SBATCH -c 8
 #SBATCH --mem=96G
 #SBATCH -t 00:59:00
+#SBATCH --exclude=d4078  # CUDA did not start there (job 13168957)
 set -uo pipefail
 source /scratch/$USER/research-basalt/h001/code/run.sh
 WALL=3540 SPARE=150
 gpu_check
 [ -e $W/STOP ] && { echo stopped; exit 0; }
-mkdir -p $W/homes/prepare $W/rounds
-py() { apptainer exec --cleanenv --home $W/homes/prepare -B $W --pwd $W/code $SIF/sglang.sif python3 "$@"; }
+mkdir -p $W/rounds
+basalt_tree || exit 1
+py() { apptainer exec --cleanenv --home $L -B $W --pwd $W/code $SIF/sglang.sif python3 "$@"; }
 py choose.py $W > /dev/null || exit 1
 next=$(py rounds.py $W) || exit 1
 [ -n "$next" ] || { echo "no round left"; exit 0; }
@@ -29,13 +31,14 @@ for row in "${rows[@]:1}"; do
   left=$(( WALL - SECONDS - SPARE ))
   (( left < 60 )) && { cut=1; break; }
   echo "== $model $load round $number $engine trial $trial_number $settings $(date +%T) left $left"
-  nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-gpu=memory.used --format=csv,noheader,nounits -lms 500 > $R/$engine.mem & sampler=$!
+  nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-gpu=memory.used --format=csv,noheader,nounits -lms 500 > $L/mem & sampler=$!
   start=$(date +%s)
-  WARMUP=16 SETTINGS=$settings timeout -k 20 $left bash -c "$(declare -f trial); W=$W SIF=$SIF; trial $engine $model $load $W/inputs/measured-$load.json $res" > $R/$engine.log 2>&1 < /dev/null
+  WARMUP=16 SETTINGS=$settings timeout -k 20 $left bash -c "$(declare -f trial); W=$W SIF=$SIF L=$L; trial $engine $model $load $W/inputs/measured-$load.json $res" > $L/log 2>&1 < /dev/null
   rc=$? took=$(( $(date +%s) - start ))
   kill $sampler; wait $sampler 2>/dev/null
   for p in $(nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-compute-apps=pid --format=csv,noheader); do kill -9 $p 2>/dev/null; done
   sleep 5
+  cp $L/log $R/$engine.log; cp $L/mem $R/$engine.mem
   if [ ! -s $res ]; then
     (( rc == 124 || rc == 137 )) && { cut=1; break; }
     grep -q '^FATAL:' $R/$engine.log && { echo "container did not start, round not counted"; exit 1; }

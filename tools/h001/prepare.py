@@ -4,7 +4,7 @@
 Usage: prepare.py OUT_DIR TOKENIZER_DIR. Article length is counted with TOKENIZER_DIR's tokenizer
 (Qwen3.8-27B's), and both checkpoints get the same inputs.
 """
-import io, json, random, re, sys
+import base64, io, json, random, re, sys
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -55,11 +55,11 @@ def mmmu(split):
                 found.append(r)
     rows = []
     for r in sorted(found, key=lambda r: r["id"]):
-        path = out / "images" / f"{r['id']}.png"
-        Image.open(io.BytesIO(r["image_1"]["bytes"])).convert("RGB").save(path)
+        png = io.BytesIO()
+        Image.open(io.BytesIO(r["image_1"]["bytes"])).convert("RGB").save(png, "PNG")
         options = "\n".join(f"{chr(65 + i)}. {o}" for i, o in enumerate(__import__("ast").literal_eval(r["options"])))
         question = re.sub(r"<image \d>", "the image", r["question"])
-        rows.append({"prompt": f"{question}\n{options}{VLM_ASK}", "image": str(path), "answer": r["answer"]})
+        rows.append({"prompt": f"{question}\n{options}{VLM_ASK}", "image": "data:image/png;base64," + base64.b64encode(png.getvalue()).decode(), "answer": r["answer"]})
     return rows
 
 
@@ -68,7 +68,7 @@ def save(name, rows):
     print(name, len(rows))
 
 
-(out / "images").mkdir(parents=True, exist_ok=True)
+out.mkdir(parents=True, exist_ok=True)
 test, train = read(GSM8K, "main/test-00000-of-00001.parquet"), read(GSM8K, "main/train-00000-of-00001.parquet")
 rng = random.Random(SEED)
 drawn = rng.sample(range(len(train)), 500 + 50 + 2 * WARMUP)

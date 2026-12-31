@@ -7,13 +7,15 @@
 #SBATCH -c 8
 #SBATCH --mem=96G
 #SBATCH -t 00:59:00
+#SBATCH --exclude=d4078  # CUDA did not start there (job 13168957)
 set -uo pipefail
 source /scratch/$USER/research-basalt/h001/code/run.sh
 WALL=3540 LIMIT=1800 SPARE=150
 gpu_check
 R=$W/tune; mkdir -p $R
 [ -e $W/STOP ] && { echo stopped; exit 0; }
-score() { apptainer exec --cleanenv --home $W/homes/prepare -B $W --pwd $W/code $SIF/sglang.sif python3 score.py "$@"; }
+basalt_tree || exit 1
+score() { apptainer exec --cleanenv --home $L -B $W --pwd $W/code $SIF/sglang.sif python3 score.py "$@"; }
 ran=0 done_now=0
 while IFS=$'\t' read -r model load engine n settings; do
   id=${model}__${load}__${engine}__$n res=$R/${model}__${load}__${engine}__$n.json
@@ -22,13 +24,14 @@ while IFS=$'\t' read -r model load engine n settings; do
   left=$(( WALL - SECONDS - SPARE )); (( left < 420 )) && break
   limit=$(( left < LIMIT ? left : LIMIT ))
   echo "== $id $settings $(date +%T) limit $limit"
-  nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-gpu=memory.used --format=csv,noheader,nounits -lms 500 > $R/$id.mem & sampler=$!
+  nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-gpu=memory.used --format=csv,noheader,nounits -lms 500 > $L/mem & sampler=$!
   start=$(date +%s)
-  WARMUP=16 SETTINGS=$settings timeout -k 20 $limit bash -c "$(declare -f trial); W=$W SIF=$SIF; trial $engine $model $load $W/inputs/tuning-$load.json $res" > $R/$id.log 2>&1 < /dev/null
+  WARMUP=16 SETTINGS=$settings timeout -k 20 $limit bash -c "$(declare -f trial); W=$W SIF=$SIF L=$L; trial $engine $model $load $W/inputs/tuning-$load.json $res" > $L/log 2>&1 < /dev/null
   rc=$? took=$(( $(date +%s) - start ))
   kill $sampler; wait $sampler 2>/dev/null
   for p in $(nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-compute-apps=pid --format=csv,noheader); do kill -9 $p 2>/dev/null; done
   sleep 5
+  cp $L/log $R/$id.log; cp $L/mem $R/$id.mem
   if [ ! -s $res ]; then
     if (( (rc == 124 || rc == 137) && limit < LIMIT )); then echo "cut by the end of the job, not counted"; break; fi
     if grep -q '^FATAL:' $R/$id.log; then echo "container did not start, not counted"; break; fi
